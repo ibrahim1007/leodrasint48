@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Risiko Trading - LEODRA (Custom TP/RR)</title>
+    
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #334155; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .input-modern { background-color: #f1f5f9; border: 1px solid transparent; transition: all 0.3s ease; }
+        .input-modern:focus { background-color: #ffffff; border-color: #e2e8f0; box-shadow: 0 0 0 4px rgba(226, 232, 240, 0.5); outline: none; }
+        
+        .card-clean { background-color: #ffffff; border: 1px solid #f1f5f9; border-radius: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02); }
+        
+        .stat-box { background-color: #f8fafc; border-radius: 1rem; padding: 1rem; border: 1px solid #f1f5f9; transition: transform 0.2s; }
+        .stat-box:hover { border-color: #e2e8f0; }
+        
+        .text-xxs { font-size: 0.65rem; }
+        
+        .monthly-table { font-size: 0.65rem; width: 100%; }
+        .monthly-table th, .monthly-table td { 
+            padding: 0.35rem 0.5rem; 
+            text-align: center; 
+            border-bottom: 1px solid #f1f5f9; 
+            white-space: nowrap; 
+        }
+        .monthly-table th { font-weight: 700; letter-spacing: 0.05em; font-size: 0.6rem; }
+        .monthly-table th:first-child, .monthly-table td:first-child { 
+            text-align: left; 
+            position: sticky; 
+            left: 0; 
+            background-color: white; 
+            z-index: 10; 
+            border-right: 2px solid #f1f5f9; 
+        }
+
+        @media screen and (min-width: 1024px) { body { zoom: 0.75; } }
+        h1.header-title, .font-serif { font-family: 'Playfair Display', serif; }
+        main { margin-top: 6rem !important; }
+        
+        /* Modal Animation */
+        .modal-enter { opacity: 0; transform: scale(0.95); }
+        .modal-enter-active { opacity: 1; transform: scale(1); transition: opacity 200ms ease-out, transform 200ms ease-out; }
+        .modal-exit { opacity: 1; transform: scale(1); }
+        .modal-exit-active { opacity: 0; transform: scale(0.95); transition: opacity 200ms ease-in, transform 200ms ease-in; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- HEADER UTAMA -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-gray-200 fixed top-0 w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-24 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-black text-white flex items-center justify-center font-serif font-bold rounded text-lg">L</div>
+                <span class="font-serif font-bold text-xl tracking-tight">LLTCM</span>
+            </div>
+            <div class="hidden md:flex items-center gap-8">
+                <nav class="flex items-center gap-6 text-sm font-medium text-gray-600 capitalize">
+                    <a href="index.html" class="hover:text-blue-600 transition-colors">Home</a>
+                    <a href="login.html" class="hover:text-blue-600 transition-colors">Login</a>
+                    <a href="beranda.html" class="hover:text-blue-600 transition-colors">Beranda</a>
+                    <a href="investasi.html" class="hover:text-blue-600 transition-colors">Investasi</a>
+                    <a href="backtest.html" class="hover:text-blue-600 transition-colors">Backtest</a>
+                </nav>
+                <div class="h-8 w-px bg-gray-300"></div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <p id="desktop-user-info" class="text-xs font-light text-gray-600 leading-tight">Loading...</p>
+                        <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                            <div class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
+                            <span class="text-[10px] text-green-600 font-medium tracking-wide">Online</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200 shadow-sm">
+                        <i data-lucide="user" class="w-5 h-5 text-gray-600"></i>
+                    </div>
+                    <button onclick="logout()" class="text-xs font-medium text-red-600 hover:text-red-800 ml-2 border border-red-100 px-3 py-1.5 rounded hover:bg-red-50 transition-colors tracking-wide">Logout</button>
+                </div>
+            </div>
+            <button onclick="toggleMenu()" class="md:hidden p-2 text-gray-600"><i data-lucide="menu" class="w-6 h-6"></i></button>
+        </div>
+    </header>
+
+    <!-- MENU MOBILE -->
+    <div id="mobile-menu" class="fixed inset-0 bg-white z-[60] transform translate-x-full transition-transform duration-300 md:hidden pt-24 px-4 overflow-y-auto">
+        <div class="flex flex-col gap-4 pb-10">
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-100 shadow-sm">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-12 h-12 bg-black text-white rounded-full flex items-center justify-center"><i data-lucide="user" class="w-6 h-6"></i></div>
+                    <div class="overflow-hidden">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Akun Terdaftar</p>
+                        <p id="mobile-user-info" class="text-base font-bold text-gray-900 truncate">Guest</p>
+                    </div>
+                </div>
+                <div class="border-t border-gray-200 pt-2 mt-2">
+                    <p class="text-[10px] text-gray-500 font-medium mb-1">Waktu Pendaftaran:</p>
+                    <p id="mobile-user-time" class="text-xs font-mono text-blue-600 font-semibold">-</p>
+                </div>
+            </div>
+            <nav class="flex flex-col gap-2 text-[13px]">
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Menu Utama</p>
+                <a href="index.html" class="flex items-center justify-between p-3 rounded-md text-gray-700 hover:bg-gray-50 border border-transparent hover:border-gray-100 font-bold"><span>Home</span> <i data-lucide="calculator" class="w-4 h-4 text-gray-400"></i></a>
+                <a href="login.html" class="flex items-center justify-between p-3 rounded-md text-gray-700 hover:bg-gray-50 border border-transparent hover:border-gray-100 font-medium"><span>Login</span> <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i></a>
+                <a href="beranda.html" class="flex items-center justify-between p-3 rounded-md text-gray-700 hover:bg-gray-50 border border-transparent hover:border-gray-100 font-bold"><span>Beranda</span> <i data-lucide="layout-dashboard" class="w-4 h-4 text-gray-400"></i></a>
+                <a href="investasi.html" class="flex items-center justify-between p-3 rounded-md text-gray-700 hover:bg-gray-50 border border-transparent hover:border-gray-100 font-medium"><span>Investasi</span> <i data-lucide="trending-up" class="w-4 h-4 text-gray-400"></i></a>
+                <a href="backtest.html" class="flex items-center justify-between p-3 rounded-md text-gray-700 hover:bg-gray-50 border border-transparent hover:border-gray-100 font-medium"><span>Backtest</span> <i data-lucide="history" class="w-4 h-4 text-gray-400"></i></a>
+                <div class="h-px bg-gray-100 my-2"></div>
+                <button onclick="logout()" class="flex items-center justify-start py-4 px-3 text-red-600 font-bold hover:bg-red-50 rounded-md transition-colors text-xs"><i data-lucide="log-out" class="w-5 h-5 mr-3"></i> Logout</button>
+            </nav>
+        </div>
+        <button onclick="toggleMenu()" class="absolute top-6 right-6 p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"><i data-lucide="x" class="w-6 h-6 text-gray-700"></i></button>
+    </div>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <div class="space-y-8">
+            
+            <!-- 1. PARAMETER TRADE -->
+            <section class="card-clean p-6 md:p-8">
+                <h2 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-2">1. Parameter Trade</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Modal ($)</label><input type="number" id="modal" value="5000" class="input-modern w-full p-3 rounded-xl text-slate-800 font-bold" placeholder="0.00"></div>
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Risiko (%)</label><input type="text" id="risk-percent" value="0.4%" readonly class="input-modern w-full p-3 rounded-xl text-slate-500 bg-slate-100 cursor-not-allowed"></div>
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Aset (Pair)</label><select id="pair" class="input-modern w-full p-3 rounded-xl text-slate-800 font-medium"><option value="XAUUSD">XAUUSD (Gold)</option><option value="NASDAQ">NASDAQ (US100)</option></select></div>
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Posisi</label><select id="order-type" class="input-modern w-full p-3 rounded-xl text-slate-800 font-medium"><option value="buy">Buy (Long)</option><option value="sell">Sell (Short)</option></select></div>
+                    
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Harga Entry</label><input type="number" id="entry-price" class="input-modern w-full p-3 rounded-xl text-slate-800 font-medium" placeholder="0.00"></div>
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Stop Loss (SL)</label><input type="number" id="sl-price" class="input-modern w-full p-3 rounded-xl text-slate-800 font-medium" placeholder="0.00"></div>
+                    
+                    <!-- NEW INPUTS -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-blue-600 uppercase ml-1 flex justify-between">
+                            Take Profit (TP) <span class="text-[10px] text-slate-400 font-normal">Input Manual</span>
+                        </label>
+                        <input type="number" id="tp-price" class="input-modern w-full p-3 rounded-xl text-slate-800 font-bold border-l-4 border-blue-500" placeholder="0.00">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-blue-600 uppercase ml-1 flex justify-between">
+                            Auto RR (1 : X) <span class="text-[10px] text-slate-400 font-normal">Otomatis</span>
+                        </label>
+                        <input type="number" id="custom-rr" value="2" step="0.1" class="input-modern w-full p-3 rounded-xl text-slate-800 font-bold border-l-4 border-blue-500" placeholder="Contoh: 2">
+                    </div>
+
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Waktu Open</label><input type="datetime-local" id="open-time" class="input-modern w-full p-3 rounded-xl text-slate-600 text-sm"></div>
+                    <div class="space-y-2"><label class="text-xs font-bold text-slate-400 uppercase ml-1">Waktu Close</label><input type="datetime-local" id="close-time" class="input-modern w-full p-3 rounded-xl text-slate-600 text-sm"></div>
+                </div>
+            </section>
+
+            <!-- 2. HASIL KALKULASI -->
+            <section class="card-clean p-6 md:p-8 bg-gradient-to-br from-white to-slate-50">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">2. Hasil Kalkulasi</h3>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+                    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm"><label class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Risiko ($)</label><input type="text" id="result-risk-usd" readonly class="block w-full mt-1 text-xl md:text-2xl font-bold text-rose-600 bg-transparent border-none p-0 focus:ring-0" value="$0.0"></div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-800 shadow-sm"><label class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Lot Size</label><input type="text" id="result-lot-size" readonly class="block w-full mt-1 text-xl md:text-2xl font-bold text-white bg-transparent border-none p-0 focus:ring-0" value="0.00"></div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm"><label class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">SL Pips</label><input type="text" id="result-sl-pips" readonly class="block w-full mt-1 text-xl font-bold text-slate-800 bg-transparent border-none p-0 focus:ring-0" value="0"></div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm"><label class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">TP Pips</label><input type="text" id="result-tp-pips" readonly class="block w-full mt-1 text-xl font-bold text-emerald-600 bg-transparent border-none p-0 focus:ring-0" value="0"></div>
+                    <!-- Updated Label to Estimasi Reward ($) instead of TP Price (1:2) -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm"><label class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Reward ($)</label><input type="text" id="result-reward-usd" readonly class="block w-full mt-1 text-xl font-bold text-emerald-600 bg-transparent border-none p-0 focus:ring-0" value="$0.00"></div>
+                </div>
+                <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div id="calculation-status" class="text-xs font-medium text-slate-400 w-full md:w-auto text-center md:text-left">Siap menghitung...</div>
+                    <div class="flex gap-3 w-full md:w-auto"><button id="btn-reset" class="flex-1 px-5 py-2.5 rounded-xl font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition text-sm">Reset</button><button id="btn-save" class="flex-1 px-5 py-2.5 rounded-xl font-semibold text-white bg-slate-900 hover:bg-slate-800 transition shadow-lg shadow-slate-200 text-sm disabled:opacity-50" disabled>Simpan</button></div>
+                </div>
+            </section>
+
+            <!-- 3. RIWAYAT TRADE -->
+            <section class="card-clean flex flex-col h-[400px]">
+                <div class="p-5 border-b border-slate-50 flex items-center justify-between sticky top-0 bg-white rounded-t-2xl z-10">
+                    <h2 class="text-lg font-bold text-slate-800">3. Riwayat Trade</h2>
+                    <button id="btn-delete-all" title="Hapus Semua" class="text-xs text-rose-500 hover:bg-rose-50 px-3 py-1 rounded-lg transition">Hapus Semua</button>
+                </div>
+                <div id="history-list" class="flex-1 overflow-y-auto p-4 space-y-3">
+                    <div id="history-empty-state" class="flex flex-col items-center justify-center h-full text-slate-300"><span class="text-xs font-medium">Belum ada data</span></div>
+                </div>
+            </section>
+
+            <!-- 4. STATISTIK PERFORMA LENGKAP -->
+            <section class="card-clean p-6">
+                <h2 class="text-lg font-bold text-slate-800 mb-6 border-b border-slate-100 pb-2">4. Statistik Performa Lengkap</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <div class="stat-box col-span-2 bg-slate-800 border-slate-800 flex justify-between items-center">
+                        <div><span class="text-[10px] uppercase font-bold text-slate-400 block">Win Rate</span><span id="stat-winrate" class="text-lg font-bold text-white">0%</span></div>
+                        <div class="text-right"><span class="text-[10px] uppercase font-bold text-slate-400 block">Saldo Akhir</span><span id="stat-final-balance" class="text-2xl font-bold text-white">$0.00</span></div>
+                    </div>
+                    <div class="stat-box col-span-2 bg-rose-50 border-rose-100 flex justify-between items-center">
+                        <div><span class="text-[10px] uppercase font-bold text-rose-400 block mb-1">Prob. Loss</span><span id="stat-loss-prob" class="text-lg font-bold text-rose-600">0%</span></div>
+                        <div class="text-right"><span class="text-[10px] uppercase font-bold text-rose-400 block mb-1">Total Rugi</span><span id="stat-total-loss-nominal" class="text-lg font-bold text-rose-600">$0.00</span></div>
+                    </div>
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Rata2 Harian</span><span id="stat-daily-perc" class="text-sm font-bold text-slate-800">0%</span></div>
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Rata2 Bulanan</span><span id="stat-monthly-perc" class="text-sm font-bold text-slate-800">0%</span></div>
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Rata2 Tahunan</span><span id="stat-yearly-perc" class="text-sm font-bold text-slate-800">0%</span></div>
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Max DD %</span><span id="stat-drawdown-perc" class="text-sm font-bold text-rose-600">0%</span></div>
+                    
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Max Pips</span><span id="stat-max-pips" class="text-sm font-bold text-emerald-600">0</span></div>
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Min Pips</span><span id="stat-min-pips" class="text-sm font-bold text-rose-600">0</span></div>
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Max Profit ($)</span><span id="stat-max-usd" class="text-sm font-bold text-emerald-600">$0</span></div>
+                    <div class="stat-box"><span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Max Loss ($)</span><span id="stat-min-usd" class="text-sm font-bold text-rose-600">$0</span></div>
+                    
+                    <div class="stat-box">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Consic. Profit</span>
+                        <span id="stat-con-win" class="text-sm font-bold text-emerald-600">0</span>
+                        <div class="mt-2 border-t border-slate-100 pt-1"><span id="stat-con-win-usd" class="block text-xs font-bold text-emerald-600">$0.00</span><span id="stat-con-win-pips" class="block text-[10px] text-slate-500">0 Pips</span></div>
+                    </div>
+                    <div class="stat-box">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Consic. Loss</span>
+                        <span id="stat-con-loss" class="text-sm font-bold text-rose-600">0</span>
+                        <div class="mt-2 border-t border-slate-100 pt-1"><span id="stat-con-loss-usd" class="block text-xs font-bold text-rose-600">$0.00</span><span id="stat-con-loss-pips" class="block text-[10px] text-slate-500">0 Pips</span></div>
+                    </div>
+                    <div class="stat-box">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Avg Holding Period</span>
+                        <span id="stat-holding-period" class="text-sm font-bold text-slate-800">-</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Avg Risk:Reward</span>
+                        <span id="stat-avg-rr" class="text-sm font-bold text-blue-600">1 : -</span>
+                    </div>
+                </div>
+
+                <!-- Tools Footer -->
+                <div class="mt-6 pt-6 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xs font-bold text-emerald-600 uppercase mb-3">Restore Data</h3>
+                        <div class="space-y-4">
+                            <!-- Restore Normal -->
+                            <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100 relative">
+                                <input type="file" id="import-excel" accept=".xlsx, .xls" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                                <div class="flex items-center justify-center gap-2 text-emerald-600">
+                                    <i data-lucide="upload" class="w-4 h-4"></i>
+                                    <span class="font-bold text-sm">Upload Excel (Standard)</span>
+                                </div>
+                            </div>
+
+                            <!-- NEW: Upload TF Feature -->
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 relative group cursor-pointer" onclick="openTfModal()">
+                                <div class="flex items-center justify-center gap-2 text-blue-600">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                    <span class="font-bold text-sm">Upload Excel TF (Backtest)</span>
+                                </div>
+                            </div>
+                            
+                            <!-- TF Upload Status & Controls -->
+                            <div id="tf-controls" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="flex items-center gap-2 overflow-hidden">
+                                        <i data-lucide="file-check" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i>
+                                        <span id="tf-filename" class="text-xs font-medium text-slate-600 truncate">filename.csv</span>
+                                    </div>
+                                    <button onclick="openTfModal(true)" class="text-xs text-blue-600 hover:text-blue-800 font-bold underline">Edit</button>
+                                </div>
+                                <button onclick="applyTfData()" class="w-full py-2.5 rounded-lg bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 shadow-md transition-all flex items-center justify-center gap-2">
+                                    <i data-lucide="play" class="w-3 h-3 fill-current"></i> Terapkan Kalkulasi
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase mb-3">Ekspor Data</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button id="btn-download-excel" class="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 font-semibold text-sm border border-emerald-100">Excel</button>
+                            <button id="btn-download-pdf" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 font-semibold text-sm border border-rose-100">PDF</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. GRAFIK PERKEMBANGAN -->
+            <section class="card-clean p-6 md:p-8">
+                <h3 class="text-lg font-bold text-slate-800 mb-2 border-b border-slate-100 pb-2">5. Grafik Perkembangan</h3>
+                <p class="text-xs text-slate-400 mb-4 flex items-center gap-2"><span class="inline-block w-3 h-3 border-l-2 border-slate-400 border-dashed"></span>Garis putus-putus menandakan pergantian bulan</p>
+                <div class="relative w-full h-64"><canvas id="growthChartCanvas"></canvas></div>
+            </section>
+
+            <!-- 6. TABEL PERKEMBANGAN BULANAN -->
+            <section class="card-clean p-6 md:p-8 overflow-hidden">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">6. Tabel Perkembangan Bulanan</h3>
+                <div class="overflow-x-auto">
+                    <table class="monthly-table text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-50 font-bold" id="monthly-thead"></thead>
+                        <tbody id="monthly-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- NEW MODAL: Upload Excel TF -->
+    <div id="tf-modal" class="fixed inset-0 z-[80] hidden flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 transform transition-all scale-95 opacity-0" id="tf-modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="settings-2" class="w-5 h-5 text-blue-600"></i>
+                    Parameter Backtest TF
+                </h3>
+                <button onclick="closeTfModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- File Input -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Upload Template (.csv / .xlsx)</label>
+                    <div class="relative">
+                        <input type="file" id="tf-file-input" accept=".csv, .xlsx, .xls" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 input-modern rounded-xl border border-slate-200">
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">Format: Pair;Action;Tanggal Entry;Tanggal Exit;Entry;TP;SL;Keterangan</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Modal Input -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Modal Awal ($)</label>
+                        <input type="number" id="tf-modal-input" value="5000" class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-bold text-slate-700 transition" placeholder="5000">
+                    </div>
+                    <!-- Risk Input -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Risiko / Trade (%)</label>
+                        <input type="number" id="tf-risk-input" value="0.4" step="0.1" class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-bold text-slate-700 transition" placeholder="0.5">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-8">
+                <button onclick="closeTfModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition">Batal</button>
+                <button onclick="saveTfConfig()" class="flex-1 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 shadow-lg shadow-blue-100 transition">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals Lainnya -->
+    <div id="error-modal" class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/30 backdrop-blur-sm p-4 hidden">
+        <div class="bg-white w-full max-w-sm p-6 rounded-2xl shadow-2xl border-l-4 border-rose-500">
+            <div class="text-rose-600 font-bold text-lg mb-2">Kesalahan Input</div>
+            <p id="error-modal-message" class="text-sm text-slate-600 mb-4">...</p>
+            <div class="flex justify-end"><button id="error-modal-close" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-bold">OK</button></div>
+        </div>
+    </div>
+    <div id="sl-warning-modal" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/30 backdrop-blur-sm p-4 hidden">
+        <div class="bg-white w-full max-w-sm p-6 rounded-2xl shadow-2xl">
+            <div class="text-amber-500 font-bold text-lg mb-2">Peringatan</div>
+            <p id="sl-modal-message" class="text-sm text-slate-600 mb-4">Batas SL terlampaui.</p>
+            <div class="flex justify-end gap-2">
+                <button id="sl-modal-ok" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 text-sm font-bold">Batal</button>
+                <button id="sl-modal-apply" class="px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-sm font-bold">Gunakan</button>
+            </div>
+        </div>
+    </div>
+    <div id="delete-all-modal" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/30 backdrop-blur-sm p-4 hidden">
+        <div class="bg-white w-full max-w-sm p-6 rounded-2xl shadow-2xl">
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Hapus Semua?</h3>
+            <div class="flex justify-end gap-3">
+                <button id="delete-all-cancel" class="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+                <button id="delete-all-confirm" class="px-4 py-2 rounded-lg text-sm font-bold text-white bg-rose-500 hover:bg-rose-600">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global State & Config
+        const RISK_PERCENT_DEFAULT = 0.004; 
+        // const RR_RATIO = 2; // REMOVED: Now user controlled
+        let tradeHistory = [];
+        let currentCalcData = {};
+        let currentAnalyticsData = {};
+        let currentMonthlyData = {}; 
+        let growthChartInstance = null;
+
+        // TF Logic Variables
+        let tfRawData = []; 
+        let tfConfig = { modal: 5000, risk: 0.4, filename: '' };
+
+        // DOM Elements
+        let modalInput, pairInput, orderTypeInput, entryPriceInput, slPriceInput;
+        // New Variables for TP and Custom RR
+        let tpPriceInput, customRrInput, rewardUsdOutput;
+        let openTimeInput, closeTimeInput, riskUsdOutput, lotSizeOutput, slPipsOutput, tpPipsOutput, statusElement;
+        let saveBtn, resetBtn, historyList;
+        let slWarningModal, deleteAllModal, errorModal, errorMessage;
+        let btnDownloadExcel, btnDownloadPdf, hamburgerButton, mobileMenu, mobileMenuCloseBtn;
+        let importExcelInput, monthlyThead, monthlyTbody;
+
+        // Helper Functions
+        const generateUUID = () => crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2);
+        const setTextIfElementExists = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+        const parseSafeFloat = (input) => {
+            if (typeof input === 'number') return input;
+            if (typeof input !== 'string') return 0;
+            return parseFloat(input.replace(/\$/g, '').replace(/,/g, '').trim()) || 0;
+        };
+        const safeDateISO = (val) => {
+            if (!val) return new Date().toISOString().slice(0, 16);
+            const d = new Date(val);
+            return isNaN(d.getTime()) ? new Date().toISOString().slice(0, 16) : d.toISOString().slice(0, 16);
+        };
+        const showErrorModal = (msg) => { errorMessage.textContent = msg; errorModal.classList.remove('hidden'); };
+
+        function saveTradeHistory() {
+            localStorage.setItem('tradeCal_history_v5', JSON.stringify(tradeHistory));
+        }
+
+        function saveFormInputs() {
+            const formData = {
+                modal: modalInput.value,
+                pair: pairInput.value,
+                orderType: orderTypeInput.value,
+                entry: entryPriceInput.value,
+                sl: slPriceInput.value,
+                tp: tpPriceInput.value,       // Save TP
+                rr: customRrInput.value,      // Save RR
+                openTime: openTimeInput.value,
+                closeTime: closeTimeInput.value
+            };
+            localStorage.setItem('tradeCal_inputs_v1', JSON.stringify(formData));
+        }
+
+        function loadFormInputs() {
+            const saved = localStorage.getItem('tradeCal_inputs_v1');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if(data.modal) modalInput.value = data.modal;
+                    if(data.pair) pairInput.value = data.pair;
+                    if(data.orderType) orderTypeInput.value = data.orderType;
+                    if(data.entry) entryPriceInput.value = data.entry;
+                    if(data.sl) slPriceInput.value = data.sl;
+                    if(data.tp) tpPriceInput.value = data.tp; // Load TP
+                    if(data.rr) customRrInput.value = data.rr; // Load RR
+                    if(data.openTime) openTimeInput.value = data.openTime;
+                    if(data.closeTime) closeTimeInput.value = data.closeTime;
+                } catch (e) { console.error("Error loading inputs", e); }
+            }
+        }
+
+        // --- TF FEATURE LOGIC START (Unchanged) ---
+        window.openTfModal = function(isEdit = false) {
+            const modal = document.getElementById('tf-modal');
+            const content = document.getElementById('tf-modal-content');
+            if(isEdit) {
+                document.getElementById('tf-modal-input').value = tfConfig.modal;
+                document.getElementById('tf-risk-input').value = tfConfig.risk;
+            }
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        };
+        window.closeTfModal = function() {
+            const modal = document.getElementById('tf-modal');
+            const content = document.getElementById('tf-modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        };
+        window.saveTfConfig = function() {
+            const fileInput = document.getElementById('tf-file-input');
+            const modalVal = parseFloat(document.getElementById('tf-modal-input').value);
+            const riskVal = parseFloat(document.getElementById('tf-risk-input').value);
+            if(!modalVal || modalVal <= 0) return showErrorModal("Modal harus diisi dengan benar.");
+            if(!riskVal || riskVal <= 0) return showErrorModal("Risiko % harus diisi dengan benar.");
+            if(fileInput.files.length === 0 && tfRawData.length === 0) return showErrorModal("Harap unggah file template (.csv / .xlsx).");
+            tfConfig.modal = modalVal; tfConfig.risk = riskVal;
+            if(fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                tfConfig.filename = file.name;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, {raw: false});
+                    if(jsonData.length === 0) return showErrorModal("File kosong atau format salah.");
+                    const firstRow = jsonData[0];
+                    const keys = Object.keys(firstRow).map(k => k.toLowerCase());
+                    if(!keys.some(k => k.includes('pair')) || !keys.some(k => k.includes('entry'))) return showErrorModal("Format Template Salah. Pastikan header sesuai: Pair;Action;Tanggal Entry;...");
+                    tfRawData = jsonData;
+                    updateTfUiState();
+                    closeTfModal();
+                };
+                reader.readAsArrayBuffer(file);
+            } else { updateTfUiState(); closeTfModal(); }
+        };
+        function updateTfUiState() {
+            const controls = document.getElementById('tf-controls');
+            const filenameEl = document.getElementById('tf-filename');
+            if(tfRawData.length > 0) { controls.classList.remove('hidden'); filenameEl.textContent = tfConfig.filename; }
+        }
+        window.applyTfData = function() {
+            if(tfRawData.length === 0) return;
+            tradeHistory = [];
+            let processedTrades = tfRawData.map(row => {
+                const getVal = (keyPart) => { const key = Object.keys(row).find(k => k.toLowerCase().includes(keyPart.toLowerCase())); return key ? row[key] : null; };
+                const pair = getVal('Pair') || 'XAUUSD';
+                const actionRaw = getVal('Action') || 'Buy';
+                const type = actionRaw.toLowerCase().includes('buy') ? 'buy' : 'sell';
+                const entry = parseSafeFloat(getVal('Entry'));
+                const tp = parseSafeFloat(getVal('TP'));
+                const sl = parseSafeFloat(getVal('SL'));
+                const tEntry = getVal('Tanggal Entry');
+                const tExit = getVal('Tanggal Exit');
+                const ket = (getVal('Keterangan') || '').toString();
+                if(!entry || !sl) return null;
+                let timestamp = safeDateISO(tEntry);
+                let closeTime = safeDateISO(tExit);
+                return { id: generateUUID(), timestamp: timestamp, closeTime: closeTime, pair, type, entry, sl, tp, ket };
+            }).filter(t => t !== null);
+            processedTrades.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            let currentBalance = tfConfig.modal;
+            const riskPercDecimal = tfConfig.risk / 100;
+            processedTrades.forEach(t => {
+                const pipsMultiplier = t.pair.toUpperCase().includes('JPY') || t.pair.toUpperCase() === 'XAUUSD' ? 10 : 1; 
+                let pipsMult = (t.pair.toUpperCase().includes('XAU') || t.pair.toUpperCase().includes('GOLD')) ? 10 : (t.pair.toUpperCase().includes('NAS') ? 1 : 10000);
+                if (t.pair === 'XAUUSD') pipsMult = 10; else if (t.pair === 'NASDAQ') pipsMult = 1;
+                const slDist = Math.abs(t.entry - t.sl);
+                const slPips = slDist * pipsMult;
+                const tpDist = Math.abs(t.entry - t.tp);
+                const tpPips = tpDist * pipsMult;
+                const riskAmount = currentBalance * riskPercDecimal;
+                const pipValuePerLot = (t.pair === 'XAUUSD') ? 10 : 1;
+                let lot = 0;
+                if(slPips > 0) {
+                    const rawLot = riskAmount / (slPips * pipValuePerLot);
+                    lot = Math.round(rawLot * 100) / 100;
+                    if(lot < 0.01) lot = 0.01;
+                }
+                const actualRiskUsd = lot * slPips * pipValuePerLot;
+                const potentialProfit = lot * tpPips * pipValuePerLot;
+                let status = 'pending';
+                const k = t.ket.toLowerCase();
+                if (k.includes('win') || k.includes('profit') || k.includes('tp') || k.includes('hit tp')) { status = 'win'; currentBalance += potentialProfit; } 
+                else if (k.includes('loss') || k.includes('sl') || k.includes('rugi') || k.includes('hit sl')) { status = 'loss'; currentBalance -= actualRiskUsd; }
+                const trade = {
+                    id: t.id, timestamp: t.timestamp, closeTime: t.closeTime,
+                    modal: currentBalance - (status === 'win' ? potentialProfit : (status === 'loss' ? -actualRiskUsd : 0)),
+                    riskPercent: tfConfig.risk, pair: t.pair, type: t.type,
+                    entry: t.entry.toFixed(2), sl: t.sl.toFixed(2), tp: t.tp ? t.tp.toFixed(2) : '0.00',
+                    lotSize: lot.toFixed(2), riskUsd: actualRiskUsd.toFixed(2),
+                    potentialProfit: potentialProfit.toFixed(2), slPips: slPips, tpPips: tpPips, status: status
+                };
+                trade.modal = (status === 'win' ? (currentBalance - potentialProfit) : (status === 'loss' ? (currentBalance + actualRiskUsd) : currentBalance)).toFixed(2);
+                tradeHistory.push(trade);
+            });
+            saveTradeHistory(); renderHistory();
+            document.getElementById('history-list').scrollIntoView({ behavior: 'smooth' });
+            statusElement.textContent = `Kalkulasi TF Selesai. ${tradeHistory.length} data diproses.`;
+            statusElement.classList.add('text-blue-600');
+            setTimeout(() => statusElement.classList.remove('text-blue-600'), 3000);
+        };
+        // --- TF FEATURE LOGIC END ---
+
+
+        // --- MAIN LOGIC (NEW: Flexible Manual Calculation) ---
+        function calculateRiskData(source = 'base') {
+            const modal = parseSafeFloat(modalInput.value);
+            const pair = pairInput.value;
+            const orderType = orderTypeInput.value;
+            const entryPrice = parseSafeFloat(entryPriceInput.value);
+            const slPrice = parseSafeFloat(slPriceInput.value);
+            
+            // New Input Reading
+            let tpPrice = parseSafeFloat(tpPriceInput.value);
+            let rrRatio = parseSafeFloat(customRrInput.value);
+
+            if (!modal || !entryPrice || !slPrice || modal <= 0) return { status: "incomplete", message: "Lengkapi data..." };
+
+            let pipsMultiplier = pair === 'XAUUSD' ? 10 : 1;
+            let decimals = pair === 'XAUUSD' ? 2 : 0;
+            let maxSlPips = pair === 'XAUUSD' ? 300 : 3000;
+            let pipValuePerLot = pair === 'XAUUSD' ? 10 : 1;
+
+            if ((orderType === 'buy' && entryPrice < slPrice) || (orderType === 'sell' && entryPrice > slPrice)) {
+                return { status: "error", message: `Posisi SL salah untuk ${orderType.toUpperCase()}!` };
+            }
+
+            // 1. Calculate Risk Base
+            const distSL = Math.abs(entryPrice - slPrice);
+            const rawPips = distSL * pipsMultiplier;
+            const slPips = Math.round(rawPips); 
+            const targetRiskUsd = modal * RISK_PERCENT_DEFAULT; 
+            let effectivePips = slPips === 0 ? 1 : slPips;
+            let rawLot = targetRiskUsd / (effectivePips * pipValuePerLot);
+            let lotSize = Math.round(rawLot * 100) / 100;
+            if (lotSize < 0.01 && rawLot > 0) lotSize = 0.01;
+            const actualRiskUsd = lotSize * slPips * pipValuePerLot;
+
+            // 2. Flexible TP Logic
+            // If source is 'tp', user typed TP -> Calculate RR
+            // If source is 'rr', user typed RR -> Calculate TP
+            // If source is 'base' (Entry/SL change), usually keep RR fixed or keep TP fixed? 
+            // - "user can automatically determine RR themselves" implies RR is the setting.
+            // Let's prioritize RR if available, unless user specifically changed TP.
+            
+            if (source === 'tp') {
+                // User entered TP manually -> Update RR
+                if (tpPrice > 0 && distSL > 0) {
+                    const distTP = Math.abs(entryPrice - tpPrice);
+                    rrRatio = (distTP / distSL).toFixed(2);
+                    customRrInput.value = rrRatio; // Update UI
+                }
+            } else {
+                // Source is 'rr' OR 'base' (Entry/SL changed) -> Calculate TP from RR
+                // Use the current value in the RR box
+                if (rrRatio > 0) {
+                    const requiredDistTP = distSL * rrRatio;
+                    if (orderType === 'buy') {
+                        tpPrice = entryPrice + requiredDistTP;
+                    } else {
+                        tpPrice = entryPrice - requiredDistTP;
+                    }
+                    tpPriceInput.value = tpPrice.toFixed(decimals); // Update UI
+                }
+            }
+
+            // Final Calculations based on resolved TP
+            const distTP = Math.abs(entryPrice - tpPrice);
+            const tpPips = Math.round(distTP * pipsMultiplier);
+            const potentialProfit = lotSize * tpPips * pipValuePerLot;
+
+            return {
+                status: "success",
+                modal, pair, type: orderType, entry: entryPrice, sl: slPrice, tpPrice,
+                riskUsd: actualRiskUsd, lotSize, slPips, tpPips,
+                potentialProfit,
+                decimals, maxSlPips, limitExceeded: slPips > maxSlPips
+            };
+        }
+
+        function handleCalculation(e) {
+            // Determine source of change
+            let source = 'base';
+            if (e && e.target) {
+                if (e.target.id === 'tp-price') source = 'tp';
+                if (e.target.id === 'custom-rr') source = 'rr';
+            }
+
+            const data = calculateRiskData(source);
+            currentCalcData = data;
+            
+            if (data.status === "success") {
+                riskUsdOutput.value = `$${data.riskUsd.toFixed(1)}`;
+                lotSizeOutput.value = data.lotSize.toFixed(2);
+                let displaySlPips = data.pair === 'NASDAQ' ? data.slPips * 10 : data.slPips;
+                let displayTpPips = data.pair === 'NASDAQ' ? data.tpPips * 10 : data.tpPips;
+                slPipsOutput.value = displaySlPips.toFixed(0);
+                tpPipsOutput.value = displayTpPips.toFixed(0); 
+                
+                // Show Reward $ in Section 2 instead of Price
+                rewardUsdOutput.value = `$${data.potentialProfit.toFixed(2)}`;
+                
+                statusElement.textContent = `Estimasi Reward: $${data.potentialProfit.toFixed(2)}`;
+                
+                if (data.limitExceeded) {
+                    saveBtn.disabled = true;
+                    statusElement.classList.add("text-rose-500");
+                    statusElement.textContent = "SL melebihi batas!";
+                } else {
+                    saveBtn.disabled = false;
+                    statusElement.classList.remove("text-rose-500");
+                }
+            } else {
+                saveBtn.disabled = true;
+                if (data.status === 'error') {
+                    statusElement.textContent = data.message;
+                    statusElement.classList.add("text-rose-500");
+                } else {
+                    statusElement.textContent = "Siap menghitung...";
+                    statusElement.classList.remove("text-rose-500");
+                }
+            }
+            saveFormInputs();
+        }
+
+        function handleSaveTrade() {
+            const check = calculateRiskData('base'); // Verify current state
+            if (check.status === "error") return showErrorModal(check.message);
+            if (check.status === "incomplete") return showErrorModal("Lengkapi data!");
+            if (currentCalcData.status !== "success" || currentCalcData.limitExceeded) return;
+
+            let savedSlPips = currentCalcData.slPips;
+            let savedTpPips = currentCalcData.tpPips;
+            if (currentCalcData.pair === 'NASDAQ') { savedSlPips *= 10; savedTpPips *= 10; }
+
+            const newTrade = {
+                id: generateUUID(),
+                timestamp: openTimeInput.value || new Date().toISOString(), 
+                closeTime: closeTimeInput.value || new Date().toISOString(),
+                modal: currentCalcData.modal, riskPercent: RISK_PERCENT_DEFAULT * 100, pair: currentCalcData.pair, type: currentCalcData.type,
+                entry: currentCalcData.entry.toFixed(2), sl: currentCalcData.sl.toFixed(2), 
+                tp: currentCalcData.tpPrice.toFixed(2), // Use calculated custom TP
+                lotSize: currentCalcData.lotSize.toFixed(2), riskUsd: currentCalcData.riskUsd.toFixed(2),
+                potentialProfit: currentCalcData.potentialProfit.toFixed(2), 
+                slPips: savedSlPips, tpPips: savedTpPips, status: 'pending'
+            };
+            tradeHistory.push(newTrade);
+            saveTradeHistory();
+            renderHistory();
+            handleCalculation(); // Refresh UI
+        }
+
+        // ... [Export & Analytics Logic remains same from previous fixes] ...
+        function exportToExcel() {
+            if (tradeHistory.length === 0) return showErrorModal("Belum ada data untuk diekspor");
+            const sortedHistory = [...tradeHistory].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            const masterData = sortedHistory.map((t, i) => ({
+                "No": i + 1, "Modal ($)": parseFloat(t.modal), "Risiko (%)": t.riskPercent, "Aset": t.pair, "Posisi": t.type.toUpperCase(),
+                "Entry": parseFloat(t.entry), "SL": parseFloat(t.sl), "TP": parseFloat(t.tp), "Risk $": parseFloat(t.riskUsd),
+                "Reward $": parseFloat(t.potentialProfit), "Lot": parseFloat(t.lotSize), "Status": t.status.toUpperCase(),
+                "Open": t.timestamp.replace('T',' '), "Close": t.closeTime.replace('T',' ')
+            }));
+            const ws = XLSX.utils.json_to_sheet(masterData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+            XLSX.writeFile(wb, "TradeLog_LEODRA.xlsx");
+        }
+
+        async function exportToPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            doc.setFontSize(16); doc.text("Laporan Trading - LEODRA", 14, 15);
+            doc.setFontSize(10); doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 21);
+            const sorted = [...tradeHistory].sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+            doc.autoTable({
+                startY: 25,
+                head: [['No','Pair','Pos','Entry','SL','TP','Risk $','Reward $','Status','Close Time']],
+                body: sorted.map((t,i)=>[i+1,t.pair,t.type.toUpperCase(),t.entry,t.sl,t.tp,t.riskUsd,t.potentialProfit,t.status.toUpperCase(),t.closeTime.slice(0,16).replace('T',' ')]),
+                theme:'striped', styles:{fontSize:8}
+            });
+            doc.save("Laporan_LEODRA.pdf");
+        }
+
+        function updateAnalytics() {
+            const initialModal = parseFloat(document.getElementById('modal').value) || 5000; 
+            const completed = tradeHistory.filter(t => t.status === 'win' || t.status === 'loss');
+            const wins = completed.filter(t => t.status === 'win').length;
+            const winrate = completed.length > 0 ? (wins / completed.length * 100) : 0;
+            const lossrate = completed.length > 0 ? (100 - winrate) : 0;
+
+            let running = initialModal;
+            const chron = [...tradeHistory].sort((a,b) => new Date(a.closeTime) - new Date(b.closeTime));
+            if(chron.length > 0 && chron[0].modal) running = parseFloat(chron[0].modal);
+
+            let peak = running, maxDD = 0, totalLossNom = 0;
+            const monthlyData = {};
+            let globalMaxConWin = 0, globalMaxConLoss = 0, currConWin = 0, currConLoss = 0;
+            let totalRR = 0, countRR = 0;
+
+            chron.forEach(t => {
+                const riskVal = parseFloat(t.riskUsd);
+                const rewardVal = parseFloat(t.potentialProfit);
+                if (riskVal > 0 && rewardVal > 0) {
+                     const rr = rewardVal / riskVal;
+                     totalRR += rr;
+                     countRR++;
+                }
+
+                if(t.status === 'pending') return;
+
+                const pL = t.status==='win' ? parseFloat(t.potentialProfit) : -parseFloat(t.riskUsd);
+                if(pL < 0) totalLossNom += pL;
+                
+                if(t.status==='win') { currConWin++; currConLoss=0; if(currConWin > globalMaxConWin) globalMaxConWin = currConWin; }
+                else { currConLoss++; currConWin=0; if(currConLoss > globalMaxConLoss) globalMaxConLoss = currConLoss; }
+
+                running += pL;
+                if(running > peak) peak = running;
+                const dd = peak > 0 ? (peak - running)/peak*100 : 0;
+                if(dd > maxDD) maxDD = dd;
+
+                const mName = new Date(t.closeTime).toLocaleString('id-ID', {month:'short', year:'numeric'});
+                if(!monthlyData[mName]) monthlyData[mName] = { usd:0, pips:0, count:0, win:0, loss:0, closeBalance:0, maxDD:0, maxConWin:0, maxConLoss:0 };
+                
+                monthlyData[mName].usd += pL;
+                monthlyData[mName].pips += (t.status==='win' ? parseFloat(t.tpPips) : -parseFloat(t.slPips));
+                monthlyData[mName].count++;
+                if(t.status==='win') monthlyData[mName].win++; else monthlyData[mName].loss++;
+                monthlyData[mName].closeBalance = running;
+            });
+
+            setTextIfElementExists('stat-final-balance', `$${running.toLocaleString('en-US', {minimumFractionDigits:2})}`);
+            setTextIfElementExists('stat-winrate', `${winrate.toFixed(1)}%`);
+            setTextIfElementExists('stat-drawdown-perc', `${maxDD.toFixed(2)}%`);
+            setTextIfElementExists('stat-loss-prob', `${lossrate.toFixed(1)}%`);
+            setTextIfElementExists('stat-total-loss-nominal', `$${Math.abs(totalLossNom).toLocaleString('en-US', {minimumFractionDigits:2})}`);
+            setTextIfElementExists('stat-con-win', globalMaxConWin);
+            setTextIfElementExists('stat-con-loss', globalMaxConLoss);
+
+            const avgRR = countRR > 0 ? (totalRR / countRR).toFixed(2) : "0.00";
+            setTextIfElementExists('stat-avg-rr', `1 : ${avgRR}`);
+
+            currentAnalyticsData = { finalBalance: running, maxDrawdownPerc: maxDD.toFixed(2), conWin: globalMaxConWin, conLoss: globalMaxConLoss };
+            currentMonthlyData = monthlyData;
+
+            renderGrowthChart(chron, initialModal);
+            renderMonthlyTable(monthlyData);
+        }
+
+        function renderMonthlyTable(data) {
+            const months = Object.keys(data);
+            let thead = `<tr><th class="bg-slate-50 text-left">Bulan</th>`;
+            months.forEach(m => thead += `<th>${m}</th>`);
+            thead += `<th class="bg-slate-100">Total</th></tr>`;
+            monthlyThead.innerHTML = thead;
+
+            let html = "";
+            const row = (label, key, isNet=false) => {
+                let r = `<tr><td class="font-medium text-slate-700">${label}</td>`;
+                let sum = 0;
+                months.forEach(m => {
+                    const val = data[m][key];
+                    if(typeof val === 'number') sum += val;
+                    const color = key === 'usd' || key === 'pips' ? (val>=0?'text-emerald-600':'text-rose-600') : '';
+                    r += `<td class="${color}">${typeof val === 'number' && key !== 'count' && key !== 'win' && key !== 'loss' ? val.toFixed(2) : val}</td>`;
+                });
+                if(key==='closeBalance') sum = data[months[months.length-1]].closeBalance;
+                r += `<td class="font-bold bg-slate-50">${typeof sum === 'number' && key !== 'count' ? sum.toFixed(2) : sum}</td></tr>`;
+                return r;
+            }
+            html += row("Profit ($)", "usd");
+            html += `<tr><td class="font-medium text-slate-700">Win / Loss</td>`;
+            let wT=0, lT=0;
+            months.forEach(m => { html += `<td>${data[m].win}/${data[m].loss}</td>`; wT+=data[m].win; lT+=data[m].loss; });
+            html += `<td class="font-bold bg-slate-50">${wT}/${lT}</td></tr>`;
+            html += row("Saldo Akhir", "closeBalance");
+            monthlyTbody.innerHTML = html;
+        }
+
+        function renderGrowthChart(sorted, initial) {
+            const ctx = document.getElementById('growthChartCanvas').getContext('2d');
+            if(growthChartInstance) growthChartInstance.destroy();
+            const labels = ["Start"];
+            const data = [0]; 
+            let accPct = 0;
+            let baseCapital = sorted.length > 0 ? parseFloat(sorted[0].modal) : initial;
+            sorted.forEach(t => {
+                if(t.status === 'pending') return;
+                const pL = t.status==='win' ? parseFloat(t.potentialProfit) : -parseFloat(t.riskUsd);
+                const pct = (pL / baseCapital) * 100;
+                accPct += pct;
+                labels.push(t.closeTime.slice(5,10));
+                data.push(accPct);
+            });
+            growthChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: [{ label: 'Growth %', data, borderColor:'#0f172a', borderWidth:2, pointRadius:0, fill:true, backgroundColor:'rgba(15,23,42,0.05)', tension:0.2 }] },
+                options: { responsive:true, maintainAspectRatio:false, scales:{x:{display:false}, y:{grid:{borderDash:[4,4]}}}, plugins:{legend:{display:false}} }
+            });
+        }
+
+        window.setStatus = function(id, status) {
+            const t = tradeHistory.find(x => x.id === id);
+            if (t) { t.status = status; saveTradeHistory(); renderHistory(); }
+        }
+        window.deleteTrade = function(id) {
+            tradeHistory = tradeHistory.filter(t => t.id !== id);
+            saveTradeHistory(); renderHistory();
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            if(tradeHistory.length === 0) { 
+                historyList.innerHTML = '<div id="history-empty-state" class="flex flex-col items-center justify-center h-full text-slate-300"><span class="text-xs font-medium">Belum ada data</span></div>';
+                return; 
+            }
+            const sorted = [...tradeHistory].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            sorted.forEach((t, index) => {
+                const num = sorted.length - index; 
+                const div = document.createElement('div');
+                div.className = 'bg-white border border-slate-100 p-3 rounded-xl flex justify-between items-center shadow-sm mb-2';
+                const prof = parseFloat(t.potentialProfit).toFixed(2);
+                const rsk = parseFloat(t.riskUsd).toFixed(2);
+                const isW = t.status === 'win';
+                const plVal = isW ? `+$${prof}` : (t.status==='loss' ? `-$${rsk}` : '$0.00');
+                const plCol = isW ? 'text-emerald-600' : (t.status==='loss' ? 'text-rose-600' : 'text-slate-500');
+                const label = isW ? 'PROFIT' : (t.status==='loss' ? 'LOSS' : 'PENDING'); 
+                const rrVal = (parseFloat(t.riskUsd) > 0) ? (parseFloat(t.potentialProfit) / parseFloat(t.riskUsd)).toFixed(2) : "0.0";
+                const buttons = `<div class="flex gap-1 mt-1"><button onclick="setStatus('${t.id}','win')" class="text-[10px] bg-emerald-50 text-emerald-600 px-2 rounded font-bold">P</button><button onclick="setStatus('${t.id}','loss')" class="text-[10px] bg-rose-50 text-rose-600 px-2 rounded font-bold">L</button></div>`;
+                const labelSpan = `<span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">${label}</span>`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold text-slate-300">#${num}</span>
+                        <div>
+                            <div class="font-bold text-slate-700 text-sm">${t.pair} <span class="text-xs text-slate-400">(${t.type})</span></div>
+                            <div class="text-xxs text-slate-400">${t.timestamp.replace('T',' ')}</div>
+                            <div class="text-xxs text-slate-500 mt-1">Lot: ${t.lotSize} | Risk: ${t.riskPercent}% | <span class="text-blue-600 font-bold">R:R 1:${rrVal}</span></div>
+                        </div>
+                    </div>
+                    <div class="text-right flex flex-col items-end">
+                        <button onclick="deleteTrade('${t.id}')" class="mb-1 text-slate-300 hover:text-rose-500 transition" title="Hapus">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                        <div class="font-bold ${plCol} text-lg">${plVal}</div>
+                        ${t.status==='pending' ? buttons : labelSpan}
+                    </div>`;
+                historyList.appendChild(div);
+            });
+            if(window.lucide) window.lucide.createIcons();
+            updateAnalytics();
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            // Mapping DOM
+            modalInput=document.getElementById('modal'); pairInput=document.getElementById('pair'); orderTypeInput=document.getElementById('order-type');
+            entryPriceInput=document.getElementById('entry-price'); slPriceInput=document.getElementById('sl-price'); 
+            // New Inputs
+            tpPriceInput = document.getElementById('tp-price');
+            customRrInput = document.getElementById('custom-rr');
+            rewardUsdOutput = document.getElementById('result-reward-usd');
+
+            openTimeInput=document.getElementById('open-time');
+            closeTimeInput=document.getElementById('close-time'); riskUsdOutput=document.getElementById('result-risk-usd'); lotSizeOutput=document.getElementById('result-lot-size');
+            slPipsOutput=document.getElementById('result-sl-pips'); tpPipsOutput=document.getElementById('result-tp-pips'); statusElement=document.getElementById('calculation-status');
+            saveBtn=document.getElementById('btn-save'); resetBtn=document.getElementById('btn-reset'); historyList=document.getElementById('history-list');
+            slWarningModal=document.getElementById('sl-warning-modal'); deleteAllModal=document.getElementById('delete-all-modal');
+            errorModal=document.getElementById('error-modal'); errorMessage=document.getElementById('error-modal-message'); btnDownloadExcel=document.getElementById('btn-download-excel');
+            btnDownloadPdf=document.getElementById('btn-download-pdf'); importExcelInput=document.getElementById('import-excel'); monthlyThead=document.getElementById('monthly-thead');
+            monthlyTbody=document.getElementById('monthly-tbody'); hamburgerButton=document.getElementById('hamburger-button'); mobileMenu=document.getElementById('mobile-menu'); mobileMenuCloseBtn=document.getElementById('mobile-menu-close-btn');
+
+            // Event Listeners with New Logic
+            [modalInput, pairInput, orderTypeInput, entryPriceInput, slPriceInput].forEach(el => el.addEventListener('input', () => handleCalculation({target:{id:'base'}})));
+            
+            // Specialized Listeners for TP and RR
+            tpPriceInput.addEventListener('input', handleCalculation); // Will pass event with target.id = tp-price
+            customRrInput.addEventListener('input', handleCalculation); // Will pass event with target.id = custom-rr
+
+            resetBtn.onclick = () => { pairInput.value='XAUUSD'; orderTypeInput.value='buy'; entryPriceInput.value=''; slPriceInput.value=''; tpPriceInput.value=''; customRrInput.value='2'; handleCalculation(); };
+            saveBtn.onclick = handleSaveTrade;
+            document.getElementById('btn-delete-all').onclick = () => deleteAllModal.classList.remove('hidden');
+            document.getElementById('delete-all-cancel').onclick = () => deleteAllModal.classList.add('hidden');
+            document.getElementById('delete-all-confirm').onclick = () => { tradeHistory=[]; saveTradeHistory(); renderHistory(); deleteAllModal.classList.add('hidden'); };
+            document.getElementById('sl-modal-ok').onclick = () => slWarningModal.classList.add('hidden');
+            document.getElementById('error-modal-close').onclick = () => errorModal.classList.add('hidden');
+            btnDownloadExcel.onclick = exportToExcel;
+            btnDownloadPdf.onclick = exportToPdf;
+            
+            // Standard Excel Import
+            importExcelInput.onchange = function(e) {
+                const f = e.target.files[0]; if(!f)return;
+                const r = new FileReader();
+                r.onload = evt => {
+                    const wb = XLSX.read(new Uint8Array(evt.target.result), {type:'array'});
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                    tradeHistory = rows.map(r => ({
+                        id: generateUUID(), timestamp: safeDateISO(r["Open"]), closeTime: safeDateISO(r["Close"]),
+                        modal: parseSafeFloat(r["Modal ($)"]), riskPercent: parseSafeFloat(r["Risiko (%)"]), pair: r["Aset"]||'XAUUSD', type: (r["Posisi"]||'BUY').toLowerCase(),
+                        entry: parseSafeFloat(r["Entry"]), sl: parseSafeFloat(r["SL"]), tp: parseSafeFloat(r["TP"]), lotSize: parseSafeFloat(r["Lot"]),
+                        riskUsd: parseSafeFloat(r["Risk $"]), potentialProfit: parseSafeFloat(r["Reward $"]), slPips:0, tpPips:0, status: (r["Status"]||'pending').toLowerCase()
+                    }));
+                    saveTradeHistory(); renderHistory();
+                };
+                r.readAsArrayBuffer(f);
+            };
+
+            // Load saved input form
+            loadFormInputs();
+
+            // Init Data
+            const stored = localStorage.getItem('tradeCal_history_v5');
+            if(stored) tradeHistory = JSON.parse(stored);
+            
+            // Render
+            handleCalculation();
+            renderHistory();
+            if(window.lucide) window.lucide.createIcons();
+
+            // User Info Logic
+            const userStr = localStorage.getItem("user");
+            if(userStr) {
+                try {
+                    const u = JSON.parse(userStr);
+                    const name = u.email || u.name || "User";
+                    if(document.getElementById('desktop-user-info')) document.getElementById('desktop-user-info').textContent = "Akun • " + name;
+                    if(document.getElementById('mobile-user-info')) document.getElementById('mobile-user-info').textContent = "Akun • " + name;
+                } catch(e){}
+            } else {
+                if(document.getElementById('desktop-user-info')) document.getElementById('desktop-user-info').textContent = "Mode Tamu";
+            }
+        });
+        
+        window.toggleMenu = function() {
+            const m = document.getElementById('mobile-menu');
+            m.classList.toggle('translate-x-full');
+            document.body.style.overflow = m.classList.contains('translate-x-full') ? 'auto' : 'hidden';
+        }
+        window.logout = function() {
+            if(confirm("Keluar?")) { localStorage.removeItem("user"); window.location.href='login.html'; }
+        }
+    </script>
+</body>
+</html>
